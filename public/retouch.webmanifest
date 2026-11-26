@@ -1,0 +1,25 @@
+{
+  "id": "/?tool=retouch",
+  "name": "Xbieha Retouch",
+  "short_name": "Retouch",
+  "start_url": "/?tool=retouch",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f4ee",
+  "theme_color": "#0b1826",
+  "description": "Brush away marks, repair with nearby detail, and export fresh image files.",
+  "icons": [
+    {
+      "src": "/retouch-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/retouch-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

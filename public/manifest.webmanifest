@@ -33,6 +33,18 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Retouch a photo",
+      "short_name": "Retouch",
+      "url": "/?tool=retouch",
+      "icons": [
+        {
+          "src": "/retouch-icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

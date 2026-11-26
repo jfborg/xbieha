@@ -1,0 +1,67 @@
+.retouch-studio[hidden] { display: none; }
+.retouch-studio { background: #f8f4ee; padding: 28px 32px; min-height: 100vh; color: #0b1826; }
+.retouch-header, .retouch-header>div, .retouch-intro, .retouch-intro>span, .retouch-toolbar, .retouch-toolbar>div, .retouch-photo-caption, .retouch-selection { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.retouch-header>div { justify-content: flex-start; }
+.retouch-header img { width: 42px; height: 42px; border-radius: 13px; }
+.retouch-header h1 { font-size: 21px; font-weight: 500; margin: 6px 0 0; letter-spacing: -.6px; }
+.retouch-studio h1 em, .retouch-studio h2 em { font-family: 'Newsreader', Georgia, serif; font-weight: 400; color: #865330; }
+.retouch-intro { padding: 20px 0 26px; color: #64665f; font-size: 12px; }
+.retouch-intro>span { justify-content: flex-start; white-space: nowrap; }
+.retouch-welcome { display: grid; grid-template-columns: 1fr 1fr; gap: 45px; padding: 32px; background: #f0e8dc; border-radius: 22px; align-items: center; }
+.retouch-illustration { position: relative; transform: rotate(-3deg); background: #fffdf9; padding: 12px 12px 30px; box-shadow: 0 18px 35px #0b182620; border-radius: 6px; }
+.retouch-illustration>img { width: 100%; height: 330px; object-fit: cover; display: block; }
+.retouch-sample-mark { position: absolute; left: 20%; top: 66%; color: #fff; font: italic 23px Georgia,serif; border: 2px dashed #e2ad85; padding: 12px; border-radius: 50%; }
+.retouch-magic { position: absolute; right: 10px; bottom: 40px; padding: 18px; border-radius: 50%; background: #0b1826; color: #e2ad85; transform: rotate(12deg); }
+.retouch-welcome h2 { font-size: clamp(30px, 3.4vw, 50px); font-weight: 500; line-height: 1.08; letter-spacing: -1.7px; margin: 18px 0; }
+.retouch-welcome p { font-size: 14px; color: #62655f; line-height: 1.8; margin-bottom: 22px; max-width: 390px; }
+.retouch-welcome .text-link { display: flex; margin-top: 18px; }
+.retouch-welcome small { display: block; margin-top: 25px; color: #64665f; line-height: 1.8; font-size: 11px; }
+.retouch-layout { display: grid; grid-template-columns: minmax(0,1fr) 280px; gap: 24px; }
+.retouch-work { min-width: 0; }
+.retouch-toolbar { margin-bottom: 12px; flex-wrap: wrap; }
+.retouch-toolbar .quiet-button { padding: 9px; font-size: 11px; }
+.retouch-toolbar label { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+.retouch-toolbar select { background: #fffdf9; border: 1px solid #ded8cf; border-radius: 7px; padding: 8px; }
+.retouch-viewport { border-radius: 15px; overflow: auto; background: #e7e1d8; max-height: 65vh; border: 1px solid #ded8cf; }
+.retouch-photo { position: relative; min-width: 100%; background: repeating-conic-gradient(#eee 0% 25%, #fff 0% 50%) 0 / 20px 20px; }
+.retouch-photo canvas { display: block; width: 100%; height: 100%; }
+.retouch-photo canvas+canvas { position: absolute; inset: 0; cursor: crosshair; touch-action: none; }
+.retouch-photo canvas:focus-visible { outline: 3px solid #bb8460; outline-offset: -3px; }
+.retouch-brush { position: absolute; border: 1.5px solid #fff; outline: 1px solid #0b1826; border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none; }
+.retouch-source { position: absolute; transform: translate(-50%,-50%); color: #fff; text-shadow: 0 1px 3px #000; font: 32px sans-serif; pointer-events: none; }
+.retouch-original { position: absolute; top: 15px; left: 15px; background: #0b1826cc; color: #fff; padding: 7px 10px; font-size: 10px; letter-spacing: 1px; pointer-events: none; }
+.retouch-photo-caption { font-size: 10px; color: #62655f; padding: 13px 0; flex-wrap: wrap; }
+.retouch-photo-caption span:first-child { overflow-wrap: anywhere; }
+.retouch-tip { border-left: 2px solid #bb8460; padding: 5px 13px; color: #62655f; font-size: 12px; line-height: 1.8; }
+.retouch-controls { border: 1px solid #e4ddd3; background: #fffdf9; border-radius: 16px; padding: 23px 20px; }
+.retouch-controls h2 { font-size: 20px; font-weight: 500; letter-spacing: -.5px; margin: 9px 0 20px; }
+.retouch-tools { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-bottom: 24px; }
+.retouch-tools button { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 13px 3px; border: 1px solid #e3ddd5; border-radius: 10px; font-size: 11px; }
+.retouch-tools button[aria-pressed=true] { background: #0b1826; color: #f5d4b5; border-color: #0b1826; }
+.retouch-controls .range-field { margin-bottom: 24px; }
+.retouch-controls .full { width: 100%; justify-content: center; margin-top: 10px; font-size: 12px; }
+.retouch-selection { font-size: 10px; margin-top: 12px; }
+.retouch-selection>span { color: #62655f; }
+.retouch-selection button { color: #865330; text-decoration: underline; }
+.retouch-small { font-size: 11px; line-height: 1.8; color: #62655f; margin-top: 14px; }
+.retouch-export-controls { border-top: 1px solid #e4ddd3; margin-top: 22px; padding-top: 22px; }
+.retouch-progress { display: grid; gap: 12px; font-size: 12px; margin-top: 18px; }
+.retouch-progress progress { width: 100%; accent-color: #865330; }
+.retouch-details { display: grid; grid-template-columns: 1fr 1fr; gap: 35px; border-top: 1px solid #ded8cf; margin-top: 35px; padding-top: 27px; }
+.retouch-details h2 { font: 28px 'Newsreader',Georgia,serif; margin: 10px 0; }
+.retouch-details p { font-size: 12px; line-height: 1.8; color: #62655f; }
+.retouch-checks { display: grid; gap: 18px; }
+.retouch-checks>div { display: flex; gap: 13px; }
+.retouch-checks svg { color: #865330; flex-shrink: 0; margin-top: 2px; }
+.retouch-checks strong { display: block; font-size: 12px; font-weight: 600; margin-bottom: 5px; }
+.retouch-checks small { font-size: 11px; line-height: 1.8; color: #62655f; display: block; }
+.retouch-footnote { color: #62655f; font-size: 10px; line-height: 1.8; margin-top: 26px; }
+.retouch-error { padding: 14px 18px; margin-bottom: 18px; border: 1px solid #bd9272; border-radius: 10px; background: #fff4e8; color: #854d2c; font-size: 12px; line-height: 1.7; }
+.retouch-export>img { display: block; width: auto; max-width: 100%; max-height: 40vh; margin: 20px auto; border-radius: 8px; }
+.retouch-export select { width: 100%; padding: 12px; border: 1px solid #ded8cf; border-radius: 8px; margin: 10px 0 18px; }
+.retouch-export .full { margin-top: 12px; width: 100%; justify-content: center; }
+.retouch-export>p { font-size: 12px; line-height: 1.8; }
+.retouch-export .retouch-small { font-size: 11px; }
+.retouch-home-card .video-card-icon { width: 70px; height: 70px; }
+@media(max-width:1100px) { .retouch-studio { padding: 22px; }.retouch-layout { grid-template-columns: minmax(0,1fr) 250px; gap: 15px; }.retouch-welcome { gap: 25px; padding: 25px; }.retouch-illustration>img { height: 290px; }.retouch-header h1 { font-size: 18px; }.retouch-header h1 em { display: none; } }
+@media(max-width:760px) { .retouch-studio { padding: 20px 16px; }.retouch-layout { grid-template-columns: 1fr; }.retouch-header>div { gap: 8px; }.retouch-header img { display: none; }.retouch-header .secondary-button { font-size: 11px; padding: 10px; }.retouch-intro { display: block; line-height: 1.8; }.retouch-intro>span { margin-bottom: 5px; }.retouch-controls { padding: 20px; }.retouch-details { grid-template-columns: 1fr; gap: 22px; }.retouch-welcome { grid-template-columns: 1fr; gap: 26px; }.retouch-illustration { max-width: 350px; margin: auto; }.retouch-illustration>img { height: 220px; }.retouch-welcome h2 { font-size: 38px; }.retouch-welcome p { font-size: 13px; }.retouch-viewport { max-height: 55vh; }.retouch-controls .full { min-height: 44px; } }
