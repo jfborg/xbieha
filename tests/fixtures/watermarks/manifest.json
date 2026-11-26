@@ -1,0 +1,25 @@
+{
+  "width": 256,
+  "height": 256,
+  "payload": "TEST",
+  "bits": 32,
+  "scheme": "ShieldMnt invisible-watermark dwtDct, default scale 36",
+  "reference_sha256": "b7f024cd525b793116f6b7ae461ddcb12be0c6004e2ada8a32c7f8fdae398cc3",
+  "fixtures": [
+    {
+      "name": "lake",
+      "matching_bits_before": 32,
+      "sha256": "d277909b80ef593af17629cba459f87fc36a718ff2347864612d249cbe64767c"
+    },
+    {
+      "name": "village",
+      "matching_bits_before": 21,
+      "sha256": "d6cc91610986b92433e25ae8c91495d6ebf29db14af1d18275d6d5c5a21cb30a"
+    },
+    {
+      "name": "coast",
+      "matching_bits_before": 26,
+      "sha256": "edd00ef4f041e1e89a7a18d4580c97384bae907e654c7d36ce25de041c499a0f"
+    }
+  ]
+}

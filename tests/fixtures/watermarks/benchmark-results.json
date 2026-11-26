@@ -1,0 +1,56 @@
+[
+  {
+    "file": "coast-balanced.rgba",
+    "matching_bits": 19,
+    "total_bits": 32,
+    "psnr_db": 31.32
+  },
+  {
+    "file": "coast-strong.rgba",
+    "matching_bits": 19,
+    "total_bits": 32,
+    "psnr_db": 25.79
+  },
+  {
+    "file": "coast-targeted.rgba",
+    "matching_bits": 17,
+    "total_bits": 32,
+    "psnr_db": 43.42
+  },
+  {
+    "file": "lake-balanced.rgba",
+    "matching_bits": 20,
+    "total_bits": 32,
+    "psnr_db": 30.06
+  },
+  {
+    "file": "lake-strong.rgba",
+    "matching_bits": 19,
+    "total_bits": 32,
+    "psnr_db": 24.33
+  },
+  {
+    "file": "lake-targeted.rgba",
+    "matching_bits": 16,
+    "total_bits": 32,
+    "psnr_db": 42.88
+  },
+  {
+    "file": "village-balanced.rgba",
+    "matching_bits": 19,
+    "total_bits": 32,
+    "psnr_db": 27.98
+  },
+  {
+    "file": "village-strong.rgba",
+    "matching_bits": 19,
+    "total_bits": 32,
+    "psnr_db": 23.11
+  },
+  {
+    "file": "village-targeted.rgba",
+    "matching_bits": 13,
+    "total_bits": 32,
+    "psnr_db": 42.91
+  }
+]
