@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { healPixels, paintMask, cloneStroke } from '../src/retouchPixels.ts';
-import { inspectImageMetadata, verifyCleanExport } from '../src/imageMetadata.ts';
+import { inspectImageMetadata, verifyCleanExport, cleanImageExport } from '../src/imageMetadata.ts';
 import { saveRetouchedFile } from '../src/retouchSave.ts';
 const photo = (w = 96, h = 64, colour = (x, y) => [80 + x, 90 + y, 160, 255]) => ({ width:w, height:h, data: Uint8ClampedArray.from(Array.from({length:w*h}, (_, i)=>colour(i%w,Math.floor(i/w))).flat()) });
 
@@ -78,4 +78,51 @@ test('image save opens the picker with correct format, writes exact bytes; cance
 });
 test('write failures abort a partial export and are reported', async () => {
   let aborted=false;await assert.rejects(saveRetouchedFile(new File(['x'],'x.jpg',{type:'image/jpeg'}),{showSaveFilePicker:async()=>({name:'x',createWritable:async()=>({write:async()=>{throw new Error('disk full');},close:async()=>{},abort:async()=>{aborted=true;}})})},{}),/disk full/);assert.equal(aborted,true);
+});
+
+test('fresh PNG cleanup removes encoder metadata around image chunks without changing pixels, colour or alpha chunks', () => {
+  const ihdr=pngChunk('IHDR',Array(13).fill(0)),icc=pngChunk('iCCP',[1,2,3]),alpha=pngChunk('tRNS',[0,128,255]);
+  const image=pngChunk('IDAT',Buffer.from('Exif XMP c2pa: compressed pixel bytes stay exact'));
+  const clean=png(ihdr,icc,alpha,image);
+  const dirty=png(ihdr,pngChunk('eXIf',[1,2]),icc,pngChunk('iTXt',[3]),alpha,image,pngChunk('tEXt',[4]),pngChunk('zTXt',[5]),pngChunk('caBX',[6]),pngChunk('tIME',[7]));
+  const before=new Uint8Array(dirty);
+  assert.throws(()=>verifyCleanExport(dirty),/embedded metadata/);
+  assert.deepEqual(cleanImageExport(dirty),clean);
+  assert.deepEqual(dirty,before);
+  assert.deepEqual(inspectImageMetadata(cleanImageExport(dirty)).labels,[]);
+});
+test('fresh JPEG cleanup removes EXIF, comments and application metadata but preserves ICC/JFIF/Adobe and scan bytes', () => {
+  const colour=join(jpegApp(0xe0,Buffer.from('JFIF\0fictional density')),jpegApp(0xe2,Buffer.from('ICC_PROFILE\0fictional colour')),jpegApp(0xee,Buffer.from('Adobe')));
+  const scan=join([255,218,0,2],Buffer.from('Exif is pixel data'),[255,0,0xe1,255,0xd0,13,255,255,0xd7,25,255,217]);
+  const expected=join([255,216],colour,scan);
+  const dirty=join([255,216],jpegApp(0xe1,Buffer.from('Exif\0\0fictional encoder data')),colour,jpegApp(0xe1,Buffer.from('XMP')),jpegApp(0xeb,[1]),jpegApp(0xed,[2]),jpegApp(0xfe,[3]),jpegApp(0xe0,Buffer.from('other')),jpegApp(0xe2,Buffer.from('other')),scan);
+  const before=new Uint8Array(dirty);
+  assert.throws(()=>verifyCleanExport(dirty),/embedded metadata/);
+  assert.deepEqual(cleanImageExport(dirty),expected);
+  assert.deepEqual(dirty,before);
+  assert.deepEqual(inspectImageMetadata(expected).labels,[]);
+});
+test('JPEG cleanup reaches metadata between progressive scans without mistaking escaped bytes for markers', () => {
+  const first=join([255,218,0,2,40,255,0,0xeb,41,255,0xd3,42]);
+  const second=join([255,218,0,2,44,255,0,0xfe,45,255,217]);
+  const dirty=join([255,216],first,jpegApp(0xeb,[1,2]),jpegApp(0xfe,Buffer.from('fictional comment')),second);
+  assert.deepEqual(cleanImageExport(dirty),join([255,216],first,second));
+});
+test('clean exports remain byte-identical and are returned in independent buffers', () => {
+  for(const input of [png(pngChunk('IDAT',[1,2,3])),join([255,216,255,218,0,2,10,20,255,217])]) {
+    const cleaned=cleanImageExport(input);
+    assert.deepEqual(cleaned,input);assert.notEqual(cleaned.buffer,input.buffer);
+    assert.deepEqual(cleanImageExport(cleaned),cleaned);
+  }
+});
+test('cleanup drops trailing non-image data and handles non-zero byte offsets', () => {
+  for(const input of [png(pngChunk('IDAT',[1,2,3])),join([255,216,255,218,0,2,10,20,255,217])]) {
+    const surrounded=join([12,34],input,Buffer.from('fictional trailing metadata'));
+    assert.deepEqual(cleanImageExport(surrounded.subarray(2)),input);
+  }
+});
+test('cleanup rejects unsupported or incomplete files instead of bypassing verification', () => {
+  for(const input of [new Uint8Array([1,2,3]),join(Buffer.from('RIFF'),[4,0,0,0],Buffer.from('WEBP'))]) assert.throws(()=>cleanImageExport(input),/PNG or JPEG/);
+  for(const input of [png(pngChunk('eXIf',[1])).subarray(0,15),join([255,216,255,225,0,50],[1]),join([255,216,255,218]),join([255,216,255,218,0,2,3,255]),join([255,216,255,218,0,2,4,5])]) assert.throws(()=>cleanImageExport(input),/Incomplete/);
+  const invalid=png(pngChunk('IDAT',[1]));invalid[7]=0;assert.throws(()=>cleanImageExport(invalid),/Invalid PNG/);
 });

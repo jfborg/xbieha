@@ -6,7 +6,7 @@ import type { Project } from './model';
 import { canvasBlob, downloadBlob } from './render';
 import { desktop, saveDesktopFile } from './desktop.ts';
 import { fileName } from './fileName.ts';
-import { inspectImageMetadata, verifyCleanExport } from './imageMetadata.ts';
+import { inspectImageMetadata, cleanImageExport } from './imageMetadata.ts';
 import type { MetadataReport } from './imageMetadata.ts';
 import { cloneStroke, paintMask } from './retouchPixels.ts';
 import type { Pixels, Point } from './retouchPixels.ts';
@@ -186,8 +186,9 @@ export default function RetouchStudio({ active, onBack, onKeep, notify }: { acti
   async function prepare() {
     if (!photo || busy || saving || count || reduction) return; setBusy(true); setError('');
     try {
-      const blob = await canvasBlob(outputCanvas(format === 'jpeg'), format, .96); verifyCleanExport(new Uint8Array(await blob.arrayBuffer()));
-      const file = new File([blob], `${fileName(photo.name, 'xbieha-retouch')}-retouched.${format === 'png' ? 'png' : 'jpg'}`, { type: blob.type });
+      const blob = await canvasBlob(outputCanvas(format === 'jpeg'), format, .96);
+      const cleaned = cleanImageExport(new Uint8Array(await blob.arrayBuffer()));
+      const file = new File([cleaned], `${fileName(photo.name, 'xbieha-retouch')}-retouched.${format === 'png' ? 'png' : 'jpg'}`, { type: blob.type });
       setPrepared({ file, url: URL.createObjectURL(file) });
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not prepare the image.'); }
     finally { setBusy(false); }
