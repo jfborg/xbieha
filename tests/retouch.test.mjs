@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { healPixels, paintMask, cloneStroke } from '../src/retouchPixels.ts';
+import { healPixels, paintMask, cloneStroke, maskOverlay, strokeBounds } from '../src/retouchPixels.ts';
 import { inspectImageMetadata, verifyCleanExport, cleanImageExport } from '../src/imageMetadata.ts';
 import { saveRetouchedFile } from '../src/retouchSave.ts';
 const photo = (w = 96, h = 64, colour = (x, y) => [80 + x, 90 + y, 160, 255]) => ({ width:w, height:h, data: Uint8ClampedArray.from(Array.from({length:w*h}, (_, i)=>colour(i%w,Math.floor(i/w))).flat()) });
@@ -125,4 +125,21 @@ test('cleanup rejects unsupported or incomplete files instead of bypassing verif
   for(const input of [new Uint8Array([1,2,3]),join(Buffer.from('RIFF'),[4,0,0,0],Buffer.from('WEBP'))]) assert.throws(()=>cleanImageExport(input),/PNG or JPEG/);
   for(const input of [png(pngChunk('eXIf',[1])).subarray(0,15),join([255,216,255,225,0,50],[1]),join([255,216,255,218]),join([255,216,255,218,0,2,3,255]),join([255,216,255,218,0,2,4,5])]) assert.throws(()=>cleanImageExport(input),/Incomplete/);
   const invalid=png(pngChunk('IDAT',[1]));invalid[7]=0;assert.throws(()=>cleanImageExport(invalid),/Invalid PNG/);
+});
+
+test('partial brush redraws cover every changed pixel and match a full redraw', () => {
+  const w=96,h=64;
+  for(const [from,to,radius] of [[{x:20.4,y:18.7},{x:41.2,y:30.1},7.5],[{x:0,y:0},{x:3,y:63},9],[{x:95,y:63},{x:95,y:63},3]]) {
+    const mask=new Uint8Array(w*h), area=strokeBounds(from,to,radius,w,h);
+    paintMask(mask,w,h,from,to,radius);
+    const image=photo(w,h), before=new Uint8ClampedArray(image.data);
+    cloneStroke(image,{...image,data:before},from,to,{x:from.x>48?-10:10,y:from.y>32?-5:5},radius);
+    for(let y=0;y<h;y++) for(let x=0;x<w;x++) {
+      if(x>=area.x&&y>=area.y&&x<area.x+area.width&&y<area.y+area.height) continue;
+      const i=y*w+x; assert.equal(mask[i],0); assert.deepEqual(image.data.subarray(i*4,i*4+4),before.subarray(i*4,i*4+4));
+    }
+    const full=maskOverlay(mask,w,{x:0,y:0,width:w,height:h}), part=maskOverlay(mask,w,area);
+    for(let y=0;y<area.height;y++) { const start=((area.y+y)*w+area.x)*4; assert.deepEqual(part.subarray(y*area.width*4,(y+1)*area.width*4),full.subarray(start,start+area.width*4)); }
+  }
+  assert.equal(strokeBounds({x:-50,y:-50},{x:-40,y:-40},5,w,h),null);
 });

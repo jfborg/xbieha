@@ -1,5 +1,24 @@
 export type Pixels = { width: number; height: number; data: Uint8ClampedArray };
 export type Point = { x: number; y: number };
+export type Area = { x: number; y: number; width: number; height: number };
+
+// Whole pixels a brush movement can touch, clipped to the image.
+export function strokeBounds(from: Point, to: Point, radius: number, width: number, height: number): Area | null {
+  const x = Math.max(0, Math.floor(Math.min(from.x, to.x) - radius)), y = Math.max(0, Math.floor(Math.min(from.y, to.y) - radius));
+  const right = Math.min(width, Math.ceil(Math.max(from.x, to.x) + radius) + 1), bottom = Math.min(height, Math.ceil(Math.max(from.y, to.y) + radius) + 1);
+  return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : null;
+}
+
+// Translucent copper RGBA pixels showing the selected part of one area.
+export function maskOverlay(mask: Uint8Array, imageWidth: number, area: Area) {
+  const out = new Uint8ClampedArray(area.width * area.height * 4);
+  for (let y = 0; y < area.height; y++) for (let x = 0; x < area.width; x++) {
+    if (!mask[(area.y + y) * imageWidth + area.x + x]) continue;
+    const i = (y * area.width + x) * 4;
+    out[i] = 226; out[i + 1] = 173; out[i + 2] = 133; out[i + 3] = 155;
+  }
+  return out;
+}
 
 export function paintMask(mask: Uint8Array, width: number, height: number, from: Point, to: Point, radius: number, erase = false) {
   const distance = Math.hypot(to.x - from.x, to.y - from.y), steps = Math.max(1, Math.ceil(distance / Math.max(1, radius / 3)));
