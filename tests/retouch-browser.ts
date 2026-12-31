@@ -1,4 +1,5 @@
-import { paintMask } from '../src/retouchPixels.ts';
+import { paintMask, writeTile } from '../src/retouchPixels.ts';
+import type { Tile } from '../src/retouchPixels.ts';
 import { inspectImageMetadata, verifyCleanExport, cleanImageExport } from '../src/imageMetadata.ts';
 const result = document.querySelector('#result')!;
 document.querySelector('#run')!.addEventListener('click', async () => {
@@ -7,9 +8,10 @@ document.querySelector('#run')!.addEventListener('click', async () => {
     ctx.fillStyle='#8cbea0';ctx.fillRect(0,0,256,192);ctx.fillStyle='#fff';ctx.font='bold 24px sans-serif';ctx.fillText('TEST',75,100);
     document.querySelector('#canvases')!.replaceChildren(c);const original=ctx.getImageData(0,0,256,192),mask=new Uint8Array(256*192);
     paintMask(mask,256,192,{x:78,y:92},{x:135,y:92},16);result.textContent='Running worker…';
+    const out={width:256,height:192,data:new Uint8ClampedArray(original.data)};
     const repaired=await new Promise<Uint8ClampedArray>((resolve,reject)=>{
       const task=new Worker(new URL('../src/retouch.worker.ts',import.meta.url),{type:'module'}),timeout=setTimeout(()=>{task.terminate();reject(new Error('Worker timed out'));},15000);
-      task.onmessage=e=>{if(e.data.error||e.data.data){clearTimeout(timeout);task.terminate();e.data.error?reject(new Error(e.data.error)):resolve(e.data.data);}};
+      task.onmessage=e=>{if(e.data.error||e.data.tiles){clearTimeout(timeout);task.terminate();e.data.error?reject(new Error(e.data.error)):e.data.tiles.forEach((tile:Tile)=>writeTile(tile,out,mask)),resolve(out.data);}};
       task.onerror=()=>{clearTimeout(timeout);task.terminate();reject(new Error('Worker failed'));};task.postMessage({width:256,height:192,data:original.data,mask});
     });
     let filled=0;for(let i=0;i<mask.length;i++){if(mask[i]){if(repaired[i*4+3]!==255)throw new Error('Transparent hole');filled++;}else for(let k=0;k<4;k++)if(repaired[i*4+k]!==original.data[i*4+k])throw new Error('Unselected pixel changed');}

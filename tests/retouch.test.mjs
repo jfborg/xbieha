@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { healPixels, paintMask, cloneStroke, maskOverlay, strokeBounds } from '../src/retouchPixels.ts';
+import { healPixels, paintMask, cloneStroke, maskOverlay, strokeBounds, repair, readTile, writeTile, tileKeys, tileArea, workingSize, FULL_LIMIT, SMALL_LIMIT } from '../src/retouchPixels.ts';
 import { inspectImageMetadata, verifyCleanExport, cleanImageExport } from '../src/imageMetadata.ts';
 import { saveRetouchedFile } from '../src/retouchSave.ts';
 const photo = (w = 96, h = 64, colour = (x, y) => [80 + x, 90 + y, 160, 255]) => ({ width:w, height:h, data: Uint8ClampedArray.from(Array.from({length:w*h}, (_, i)=>colour(i%w,Math.floor(i/w))).flat()) });
@@ -142,4 +142,42 @@ test('partial brush redraws cover every changed pixel and match a full redraw', 
     for(let y=0;y<area.height;y++) { const start=((area.y+y)*w+area.x)*4; assert.deepEqual(part.subarray(y*area.width*4,(y+1)*area.width*4),full.subarray(start,start+area.width*4)); }
   }
   assert.equal(strokeBounds({x:-50,y:-50},{x:-40,y:-40},5,w,h),null);
+});
+
+test('working size keeps full resolution within the budget and proportions beyond it', () => {
+  assert.deepEqual(workingSize(8160,6120,FULL_LIMIT),{width:8160,height:6120});
+  assert.deepEqual(workingSize(4032,3024,SMALL_LIMIT),{width:4032,height:3024});
+  const phone=workingSize(8064,6048,SMALL_LIMIT);assert.ok(phone.width*phone.height<=SMALL_LIMIT&&phone.width>4700);assert.ok(Math.abs(phone.width/phone.height-4/3)<.001);
+});
+test('history squares cover the photo exactly once and restore pixels and selection', () => {
+  const image=photo(600,300,(x,y)=>[x%256,y%256,(x*y)%256,255]),mask=Uint8Array.from({length:600*300},(_,i)=>i%7===0?1:0),keys=tileKeys({x:0,y:0,width:600,height:300},600);
+  assert.equal(keys.reduce((sum,key)=>{const a=tileArea(key,600,300);return sum+a.width*a.height;},0),600*300);
+  assert.deepEqual(tileKeys({x:250,y:250,width:10,height:10},600),[0,1,3,4]);
+  const before=new Uint8ClampedArray(image.data),selected=new Uint8Array(mask),tiles=keys.map(key=>readTile(key,image,mask,{data:true,mask:true}));
+  image.data.fill(9);mask.fill(0);tiles.forEach(tile=>writeTile(tile,image,mask));assert.deepEqual(image.data,before);assert.deepEqual(mask,selected);
+});
+test('cloning from held squares matches cloning from a full copy, including overlapping strokes', () => {
+  const colour=(x,y)=>[(x*7+y*3)%256,(x*y)%256,(x+y*5)%256,(x*3+y)%97===0?0:255],width=600,height=400,full=photo(width,height,colour),live=photo(width,height,colour),source={...full,data:new Uint8ClampedArray(full.data)};
+  const held=new Map(),path=[{x:300,y:200},{x:270,y:230},{x:240,y:250},{x:300,y:260},{x:310,y:150}],offset={x:-31,y:17},radius=24;
+  for(let i=0;i<path.length;i++){const from=path[Math.max(0,i-1)],to=path[i];cloneStroke(full,source,from,to,offset,radius);
+    for(const key of tileKeys(strokeBounds(from,to,radius,width,height),width))if(!held.has(key))held.set(key,readTile(key,live,new Uint8Array(0),{data:true}));cloneStroke(live,live,from,to,offset,radius,held);}
+  assert.deepEqual(live.data,full.data);assert.notDeepEqual(live.data,source.data);held.forEach(tile=>writeTile(tile,live,new Uint8Array(0)));assert.deepEqual(live.data,source.data);
+});
+test('a reduced overlay never hides a leftover selected pixel', () => {
+  const mask=new Uint8Array(100*50);mask[33*100+77]=1;const overlay=maskOverlay(mask,100,{x:0,y:0,width:100,height:50},4);
+  assert.equal(overlay.length,25*13*4);assert.equal(overlay[(8*25+19)*4+3],155);assert.equal(overlay.filter((v,i)=>i%4===3&&v).length,1);
+});
+test('large photos are repaired at full size: marks filled, fine detail kept, other pixels exact', () => {
+  // One-pixel stripes vanish in any reduced copy, so only full-size filling restores them.
+  const width=3000,height=600,image=photo(width,height,(x,y)=>y%2?[40,90,140,255]:[200,170,60,255]),clean=new Uint8ClampedArray(image.data),mask=new Uint8Array(width*height);
+  paintMask(mask,width,height,{x:1400,y:300},{x:1500,y:310},18);paintMask(mask,width,height,{x:0,y:0},{x:40,y:0},12);
+  for(let i=0;i<mask.length;i++)if(mask[i])image.data.set([255,255,255,255],i*4);
+  const result=repair(image,mask);let wrong=0,count=0;
+  for(let i=0;i<mask.length;i++){const same=[0,1,2,3].every(c=>result[i*4+c]===clean[i*4+c]);if(mask[i]){count++;if(!same)wrong++;}else assert.ok(same);}
+  assert.ok(wrong/count<.02,`${wrong} of ${count} differ`);
+  assert.throws(()=>repair(image,new Uint8Array(width*height)),/Brush/);assert.throws(()=>repair(image,new Uint8Array(width*height).fill(1)),/smaller/);
+});
+test('photos up to the healing size are repaired exactly as before', () => {
+  const image=photo(200,120,(x,y)=>[(x%8)*20,100+y%30,150,255]),mask=new Uint8Array(200*120);paintMask(mask,200,120,{x:90,y:50},{x:110,y:60},6);
+  assert.deepEqual(repair(image,mask),healPixels(image,mask));
 });
