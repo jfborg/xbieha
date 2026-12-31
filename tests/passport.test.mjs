@@ -51,7 +51,7 @@ test('measured framing, original, mirror, child and resolution guards block unsa
 test('export requires every confirmation including versioned terms, and file limits are strict',()=>{
   const p=project();const confirmations=Object.fromEntries(manualChecks(p).map(c=>[c.id,true]));
   assert.deepEqual(exportProblems(p,confirmations,now),[]);
-  delete confirmations['terms-2026-10-30'];assert.ok(exportProblems(p,confirmations,now).some(c=>c.includes('Terms')));
+  delete confirmations['terms-2026-12-31'];assert.ok(exportProblems(p,confirmations,now).some(c=>c.includes('Terms')));
   assert.equal(validateFileSize(project('sg'),8_000_000),'');assert.ok(validateFileSize(project('sg'),8_000_001));
   assert.ok(validateFileSize(project('nz'),249_999)); assert.equal(validateFileSize(project('nz'),250_000),'');
   assert.ok(validateFileSize(project('ae-id-upload',{maxKB:240}),240001));
