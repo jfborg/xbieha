@@ -60,12 +60,20 @@ async function freshPhoto() {
   assert(button('Undo repair or selection').disabled, 'Fresh photo must have no brush/edit history');
   return current();
 }
+const undo = 'Undo repair or selection', redo = 'Redo repair or selection';
+function press(x: number, y: number, x2 = x) {
+  const layer = fixture.querySelector<HTMLCanvasElement>('canvas[role="img"]')!, b = layer.getBoundingClientRect();
+  const send = (type: string, px: number) => layer.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, pointerType: 'mouse', button: 0, clientX: b.left + px * b.width, clientY: b.top + y * b.height }));
+  send('pointerdown', x); send('pointermove', x2); send('pointerup', x2);
+}
 run.addEventListener('click', async () => {
   run.disabled = true;
   const messages: string[] = [];
   let root: ReturnType<typeof createRoot> | undefined;
+  // Synthetic pointers cannot be captured by the browser.
+  const capture = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {};
   try {
-    for (const mode of ['targeted', 'balanced', 'strong']) for (const route of ['preview', 'sidebar', 'accept']) {
+    for (const edit of ['unedited', 'cloned', 'healed']) {
       root = createRoot(fixture);
       root.render(<RetouchStudio active onBack={() => {}} onKeep={() => { throw new Error('Unexpected library write'); }} notify={() => {}}/>);
       await until(() => fixture.querySelector('input[type="file"]'), 'Studio did not mount');
@@ -74,58 +82,47 @@ run.addEventListener('click', async () => {
       await click('Export clean image');
       assert(equal(await prepare(), original), 'Unedited export does not match input');
       await click('Close export');
-      fixture.querySelector<HTMLInputElement>(`input[value="${mode}"]`)!.click();
-      await pause();
-      await click('Preview reduction');
-      await until(() => fixture.querySelector('[aria-label="Experimental preview"]'), 'Processing preview did not finish');
-      await until(() => !equal(current(), original), 'Processed pixels were not drawn');
-      const processed = current();
-      assert(!equal(processed, original), 'Fixture was not processed');
-      assert(!button('Export clean image').disabled, 'Sidebar export blocked a completed preview');
-      assert(!button('Export this version').disabled, 'Direct export blocked a completed preview');
-      assert(fixture.querySelector('.retouch-selection')?.textContent?.includes('No area selected'), 'Test must use zero brush strokes');
-      // Export must use the processed image even when comparing the original.
-      await click('Show before processing');
-      assert(equal(current(), original), 'Comparison did not show original pixels');
-      if (route === 'accept') { await click('Use this version'); await click('Export clean image'); }
-      else await click(route === 'preview' ? 'Export this version' : 'Export clean image');
-      assert(!fixture.querySelector('[aria-label="Experimental preview"]'), 'Export did not accept the preview');
-      assert(!fixture.querySelector('.retouch-export img'), 'Stale original export was reused');
-      assert(equal(await prepare(), processed), 'PNG export is not exactly the processed version');
+      if (edit === 'cloned') { await click('Clone'); press(.8, .8); await pause(); press(.2, .2, .3); await pause(); }
+      if (edit === 'healed') { press(.4, .5, .5); await pause(); await click('Heal painted area'); await until(() => fixture.querySelector('.retouch-selection')?.textContent?.includes('No area selected'), 'Repair did not finish'); await pause(); }
+      const edited = current();
+      if (edit !== 'unedited') {
+        assert(!equal(edited, original), 'Fixture was not edited');
+        // Export must use the edited image even when comparing the original.
+        await click('Compare original'); assert(equal(current(), original), 'Comparison did not show original pixels');
+      }
+      await click('Export clean image');
+      if (edit !== 'unedited') assert(!fixture.querySelector('.retouch-export img'), 'Stale original export was reused');
+      else await click('Change format');
+      assert(equal(await prepare(), edited), 'PNG export is not exactly the edited version');
       await click('Change format');
       const format = fixture.querySelector<HTMLSelectElement>('#retouch-format')!;
       format.value = 'jpeg'; format.dispatchEvent(new Event('change', { bubbles: true })); await pause();
       const jpeg = await prepare();
-      const averageError = jpeg.reduce((sum, v, i) => sum + Math.abs(v - processed[i]), 0) / jpeg.length;
-      assert(averageError < 12, 'JPEG export differs excessively from processed pixels');
+      assert(jpeg.reduce((sum, v, i) => sum + Math.abs(v - edited[i]), 0) / jpeg.length < 12, 'JPEG export differs excessively from edited pixels');
       await click('Close export');
       assert(document.activeElement === button('Export clean image'), 'Closing export must return focus to an available export control');
-      await click('Undo repair or selection');
-      assert(equal(current(), original), 'One Undo must restore the exact pre-processing photo');
-      assert(button('Undo repair or selection').disabled, 'Export must add only one undo step');
-      await click('Redo repair or selection');
-      assert(equal(current(), processed), 'Redo must restore the processed version');
-      messages.push(`PASS: ${mode} / ${route}: no brush, preview → PNG/JPEG, no stale file, comparison safe, single Undo/Redo.`);
+      if (edit !== 'unedited') {
+        await click(undo); if (edit === 'healed') await click(undo);
+        assert(equal(current(), original) && button(undo).disabled, 'Undo must restore the exact original photo');
+        await click(redo); if (edit === 'healed') await click(redo);
+        assert(equal(current(), edited), 'Redo must restore the edited version');
+      }
+      messages.push(`PASS: ${edit}: PNG/JPEG export, no stale file, comparison safe, focus and Undo/Redo.`);
       output.textContent = messages.join('\n');
       root.unmount(); root = undefined;
     }
     root = createRoot(fixture);
     root.render(<RetouchStudio active onBack={() => {}} onKeep={() => {}} notify={() => {}}/>);
     await until(() => fixture.querySelector('input[type="file"]'), 'Studio did not mount');
-    const original = await freshPhoto();
-    await click('Preview reduction');
-    await until(() => fixture.querySelector('[aria-label="Experimental preview"]'), 'Preview did not finish');
-    await click('Discard preview');
-    assert(equal(current(), original) && button('Undo repair or selection').disabled, 'Discard must not change pixels/history');
+    await freshPhoto();
     fixture.querySelector('canvas[role="img"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await pause();
     assert(button('Export clean image').disabled, 'Unhealed brush selection must still block export');
-    assert(button('Preview reduction').disabled, 'Unhealed brush selection must still block processing');
     await click('Clear selection');
     assert(!button('Export clean image').disabled, 'Clearing the selection must unlock export');
-    messages.push('PASS: discard preserves original/history; unhealed selections still block export and processing.');
-    output.textContent = messages.join('\n') + '\nALL 10 EXPORT REGRESSION SCENARIOS PASSED';
+    messages.push('PASS: unhealed selections still block export.');
+    output.textContent = messages.join('\n') + '\nALL 4 EXPORT REGRESSION SCENARIOS PASSED';
   } catch (error) {
     output.textContent = messages.join('\n') + `\nFAIL: ${error instanceof Error ? error.message : String(error)}`;
-  } finally { root?.unmount(); run.disabled = false; }
+  } finally { root?.unmount(); Element.prototype.setPointerCapture = capture; run.disabled = false; }
 });
