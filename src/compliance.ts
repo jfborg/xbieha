@@ -19,7 +19,7 @@ export function sourceScale(photo: Photo, width: number, height: number) {
 export function manualChecks(project: Project) {
   const spec = documentSpec(project.country);
   return [
-    { id: 'terms-2026-10-30', label: 'I have read and agree to the Terms of Use (30 October 2026), including the photo-check limitations, and understand that official acceptance is not guaranteed.' },
+    { id: 'terms-2026-12-31', label: 'I have read and agree to the Terms of Use (31 December 2026), including the photo-check limitations, and understand that official acceptance is not guaranteed.' },
     { id: 'landmarks', label: 'I aligned the head, chin and centre guides to the actual person; the measurements are accurate.' },
     { id: 'face', label: 'One person, full face forward, level head, eyes visible and open, neutral expression and closed mouth.' },
     { id: 'light', label: 'The original is sharp, naturally coloured and evenly lit, with no shadows, glare or red-eye.' },
