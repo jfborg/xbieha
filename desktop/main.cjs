@@ -1,14 +1,15 @@
 const { app, BrowserWindow, protocol, net, session, ipcMain, dialog, Menu, shell } = require('electron');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { randomUUID } = require('node:crypto');
 const { DiskLibrary, safeId } = require('./library.cjs');
+const { guardClose } = require('./closing.cjs');
 
 app.setName('Xbieha');
 protocol.registerSchemesAsPrivileged([{ scheme: 'xbieha', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true } }]);
 if (!app.requestSingleInstanceLock()) app.quit();
-let window, library, closing = false, closeRequest, closeTimer;
+let window, library, closeGuard;
 const trusted = frame => frame && frame === window?.webContents.mainFrame && frame.url.startsWith('xbieha://studio/');
+const legalPage = url => url.startsWith('xbieha://studio/') && /\/(terms|privacy)\.html$/.test(url);
 const external = url => { if (/^https:\/\//.test(url)) void shell.openExternal(url); };
 
 function handler(channel, fn) {
@@ -19,27 +20,20 @@ function handler(channel, fn) {
 }
 
 async function createWindow() {
-  closing = false;
   window = new BrowserWindow({ width: 1380, height: 920, minWidth: 880, minHeight: 650, title: 'Xbieha', backgroundColor: '#f8f4ee', show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, webSecurity: true, partition: 'xbieha-memory', spellcheck: false } });
   window.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('xbieha://studio/') && /\/(terms|privacy)\.html$/.test(url)) {
+    if (legalPage(url)) {
       const notice = new BrowserWindow({ width: 820, height: 760, parent: window, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'xbieha-memory' } });
-      notice.webContents.setWindowOpenHandler(({ url: link }) => { external(link); return { action: 'deny' }; });
-      notice.webContents.on('will-navigate', (event, link) => { event.preventDefault(); external(link); });
+      notice.webContents.setWindowOpenHandler(({ url: link }) => { if (legalPage(link)) void notice.loadURL(link); else external(link); return { action: 'deny' }; });
+      // Links between the notices stay here; “Back to the studio” closes the notice.
+      notice.webContents.on('will-navigate', (event, link) => { if (legalPage(link)) return; event.preventDefault(); if (link === 'xbieha://studio/') notice.close(); else external(link); });
       void notice.loadURL(url);
     } else external(url);
     return { action: 'deny' };
   });
   window.webContents.on('will-navigate', (event, url) => { event.preventDefault(); external(url); });
-  window.on('close', event => {
-    if (closing) return;
-    event.preventDefault();
-    if (closeRequest) return;
-    closeRequest = randomUUID();
-    window.webContents.send('studio:prepare-close', closeRequest);
-    closeTimer = setTimeout(() => { closeRequest = null; void dialog.showMessageBox(window, { type: 'warning', message: 'Your work is still being saved.', detail: 'Xbieha has stayed open to protect your work. Wait for saving to finish, then close it again.', buttons: ['Keep working'] }); }, 120000);
-  });
+  closeGuard = guardClose(window, dialog, library);
   window.once('ready-to-show', () => window.show());
   await window.loadURL('xbieha://studio/');
 }
@@ -90,12 +84,7 @@ app.whenReady().then(async () => {
     // The renderer receives an opaque token, never authority over arbitrary paths.
     return { token: await library.beginTransfer(result.filePath, size), name: path.basename(result.filePath) };
   });
-  ipcMain.on('studio:closed-ready', async (event, request, error) => {
-    if (!trusted(event.senderFrame) || request !== closeRequest) return;
-    clearTimeout(closeTimer); closeRequest = null;
-    if (error) { await dialog.showMessageBox(window, { type: 'error', message: 'Your latest changes could not be saved.', detail: String(error), buttons: ['Keep working'] }); return; }
-    await library.pending; closing = true; window.close();
-  });
+  ipcMain.on('studio:closed-ready', (event, request, error) => { if (trusted(event.senderFrame)) void closeGuard.ready(request, error); });
   // DOM download links also get a native destination chooser.
   localSession.on('will-download', (_event, item) => {
     item.setSaveDialogOptions({ title: 'Save your creation', defaultPath: path.join(app.getPath('pictures'), path.basename(item.getFilename())), properties: ['createDirectory', 'showOverwriteConfirmation'] });

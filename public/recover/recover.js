@@ -39,7 +39,7 @@ try {
     urls.push(url);
     link.href = url;
     // Keep this static-page rule identical to src/fileName.ts.
-    link.download = `${String(project.name || 'project').normalize('NFC').replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '-').slice(0, 70) || 'project'}.xbieha`;
+    link.download = `${String(project.name || 'project').normalize('NFC').replace(/[\uFE00-\uFE0F]|[^\p{L}\p{N}\p{Mn}\p{Mc} _-]/gu, '').replace(/(^|[ _-])[\p{Mn}\p{Mc}]+/gu, '$1').trim().replace(/\s+/g, '-').slice(0, 70).replace(/[\uD800-\uDBFF]$/, '') || 'project'}.xbieha`;
     link.textContent = 'Download backup';
     link.setAttribute('aria-label', `Download backup of ${name.textContent}`);
     row.append(label, link);
