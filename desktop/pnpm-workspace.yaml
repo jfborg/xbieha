@@ -1,2 +1,6 @@
 packages:
   - '.'
+# @electron/asar still asks for glob 14, which has two open advisories
+# (GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3). Remove once it accepts glob 15.
+overrides:
+  '@electron/asar>glob': ^15.0.14

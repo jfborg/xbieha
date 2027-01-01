@@ -5,5 +5,5 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": { "build": "node build.mjs" },
-  "devDependencies": { "@electron/packager": "20.3.0" }
+  "devDependencies": { "@electron/packager": "20.3.1" }
 }
