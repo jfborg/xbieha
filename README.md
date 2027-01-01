@@ -194,3 +194,16 @@ Fresh Retouch exports are cleaned after canvas encoding as well: Safari can gene
 Retouch and its worker are lazy-loaded. The studio has its own navy/copper brush-and-spark icon, SVG favicon, 192px/512px install icons, Apple touch icon, tool manifest and main-manifest shortcut. `scripts/retouch-icon.swift` reproduces its raster icons. Mobile navigation now arranges all eight labelled destinations in two rows.
 
 Tests: `tests/retouch.test.mjs` covers opaque filling, edge repairs, texture matching, unchanged unselected pixels, limits, clone boundaries, mask strokes, metadata containers and save cancellation/failure. `tests/retouch-browser.html` is a development-only check of the actual worker, decodable PNG/JPEG files, metadata checks and cancellation. It is not included in the production build. See `docs/retouch-verification-2026-11-26.md` for observed checks and limitations.
+
+## Licence
+
+Copyright (C) 2026 jfborg
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License, version 3 only, as published by the Free Software Foundation. It is distributed without any warranty, including any implied warranty of merchantability or fitness for a particular purpose. See [LICENSE](LICENSE) for the full terms.
+
+Third-party material keeps its own licence and is not covered by the notice above:
+
+- Demonstration photographs in `public/samples/`: [Unsplash licence](https://unsplash.com/license), listed under Design assets.
+- Face and glasses checker models and runtime files in `public/vision/`: Apache 2.0 and MIT, with the notices in that folder.
+- Fonts: SIL Open Font License 1.1, installed through Fontsource.
+- Other libraries: the licence included in each package.
