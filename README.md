@@ -163,7 +163,7 @@ pnpm --dir desktop build
 
 The packaging command prints the `.app` location under the system temporary directory (`xbieha-mac-build/Xbieha-darwin-arm64/Xbieha.app` on Apple silicon). Copy it to `~/Applications/Xbieha.app` after quitting an older copy. Building outside a cloud-managed Documents folder avoids file-provider metadata interfering with signing. Verify the installed bundle with `codesign --verify --deep --strict ~/Applications/Xbieha.app`.
 
-The build pins Electron 45.8.3 and Packager 20.3.0, and requires macOS 13 or later. Its ad-hoc signature is for personal use on this Mac; public distribution would require Developer ID signing and notarization. Updates are manual. No cloud service, production deployment or browser security setting is changed by installing it. The app blocks outbound web requests, restricts its file bridge to its bundled top-level page and opens user-clicked HTTPS references in the system browser. The Mac privacy notice is bundled separately; document-photo rules and export locks are unchanged.
+The build pins Electron 45.8.3 and Packager 20.3.1, and requires macOS 13 or later. Its ad-hoc signature is for personal use on this Mac; public distribution would require Developer ID signing and notarization. Updates are manual. No cloud service, production deployment or browser security setting is changed by installing it. The app blocks outbound web requests, restricts its file bridge to its bundled top-level page and opens user-clicked HTTPS references in the system browser. The Mac privacy notice is bundled separately; document-photo rules and export locks are unchanged.
 
 ### Mac verification — 4 November 2026
 
